@@ -8,6 +8,9 @@ docker-compose.server.yml
 public/media
 .vscode
 .gitignore.save
+CLAUDE.local.md
+.claude/
+SECURITY_AUDIT.md
 
 # auto generated
 src/prisma/*
