@@ -60,16 +60,6 @@
         "tailwind-merge": "^3.3.1",
         "zod": "^4.6.7"
     },
-    "pnpm": {
-        "overrides": {
-            "axios": "^1.20.0",
-            "brace-expansion@^1.0.0": "^1.1.12",
-            "brace-expansion@^2.0.0": "^2.1.7",
-            "form-data": "^4.0.6",
-            "nanoid": "^3.3.18",
-            "postcss": "^8.5.23"
-        }
-    },
     "devDependencies": {
         "@iconify-icon/react": "^3.0.0",
         "@iconify-json/bi": "^1.2.4",
