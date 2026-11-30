@@ -7,7 +7,7 @@
     },
     "scripts": {
         "dev": "next dev",
-        "start:dev": "bash scripts/start.sh",
+        "start:dev": "bash scripts/dev.sh",
         "build": "next build",
         "start": "next start",
         "lint": "eslint .",
@@ -17,7 +17,7 @@
         "db:reset": "npx prisma --config models/prisma.config.ts migrate reset",
         "db:generate": "npx zenstack generate && npx prisma --config models/prisma.config.ts generate && npx openapi-typescript public/api/openapi.json -o src/prisma/openapits.d.ts"
     },
-    "packageManager": "pnpm@12.6.0",
+    "packageManager": "pnpm@12.23.0+sha512.02da94ffaf133f46074322afe552f90d40b5f71ae259aefbccdacc5085b1d617e98d65e0131f5748b9b67445978ee5055d7d59a473f1eef0d504854fefcd5975",
     "dependencies": {
         "@auth/prisma-adapter": "^2.11.3",
         "@hookform/resolvers": "^5.2.2",
