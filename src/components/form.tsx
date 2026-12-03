@@ -108,7 +108,13 @@ export function FormField({
             return <DateTimePicker
                 {...field}
                 {...fieldInfo.fieldProps}
-                value={field.value as Date ?? defaultValue}
+                value={
+                    field.value instanceof Date
+                        ? field.value
+                        : typeof field.value === "string"
+                            ? new Date(field.value)
+                            : new Date()
+                }
                 onChange={handleChange}
             />
         case "textarea":
