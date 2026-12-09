@@ -74,6 +74,9 @@ export function LogoGrid({ partners, maxCols, boxClassName, className }: LogoGri
                             <img
                                 src={partner.logo.filepath}
                                 alt={`${partner.name} logo`}
+                                // Partner logos sit below the fold on every page
+                                loading="lazy"
+                                decoding="async"
                                 className="h-full w-full object-contain"
                             />
                         ) : (

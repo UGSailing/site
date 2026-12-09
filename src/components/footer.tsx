@@ -1,10 +1,15 @@
 import Link from "next/link";
 import { H4 } from ".";
 import socials from "./socials";
+import { cn } from "@/lib/utils";
 
-export function Footer() {
+/**
+ * Site footer. Has a top margin by default; pass `flush` when something that
+ * visually merges into it (like the partner band's wave) sits right above it.
+ */
+export function Footer({ flush = false }: { flush?: boolean }) {
     return (
-        <div className="bg-ugs px-5 md:px-10 lg:px-15 2xl:px-20 py-5 text-white">
+        <div className={cn("bg-ugs px-5 md:px-10 lg:px-15 2xl:px-20 py-5 text-white", !flush && "mt-5")}>
             <div className="flex flex-col md:flex-row m-4 text-sm">
                 <div className="flex-1 flex flex-col gap-2 items-center md:items-start">
                     <H4 className="text-white">UGent Sailing</H4>

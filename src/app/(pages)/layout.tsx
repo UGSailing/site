@@ -27,7 +27,8 @@ export default async function RootLayout({
             {/* <Banner {...bannerData} /> */}
             {children}
             <Partners />
-            <Footer />
+            {/* Partners ends in a wave that flows into the footer */}
+            <Footer flush />
         </>
     );
 }

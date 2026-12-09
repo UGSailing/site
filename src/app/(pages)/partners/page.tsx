@@ -5,21 +5,7 @@ import Link from "next/link";
 import prisma from "@/prisma";
 import { PartnerType } from "@prisma/client";
 import { H2 } from "@/components";
-
-// Fisher-Yates shuffle with seed
-function seededShuffle<T>(array: T[], seed: number): T[] {
-    const arr = [...array];
-    const random = (index: number) => {
-        const x = Math.sin(seed + index) * 10000;
-        return x - Math.floor(x);
-    };
-    
-    for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(random(i) * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
-}
+import { dailySeed, seededShuffle } from "@/lib/shuffle";
 
 export const metadata: Metadata = {
     title: "Partners",
@@ -27,9 +13,7 @@ export const metadata: Metadata = {
 }
 const Partners = async () => {
     // Generate seed based on current date (changes daily, consistent across reloads)
-    const today = new Date();
-    const dateString = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-    const seed = parseInt(dateString.replace(/-/g, ''), 10);
+    const seed = dailySeed();
     
     const partners = await prisma.partner.findMany({
         include: {
