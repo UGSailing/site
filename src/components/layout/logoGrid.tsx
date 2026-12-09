@@ -66,8 +66,7 @@ export function LogoGrid({ partners, maxCols, boxClassName, className }: LogoGri
                         rel="noopener noreferrer"
                         title={partner.name}
                         className={cn(
-                            // White tile so full-colour logos stay readable on the red band
-                            "flex h-full w-full items-center justify-center rounded-md bg-white shadow-sm transition-transform hover:scale-[1.03]",
+                            "flex h-full w-full items-center justify-center transition-transform hover:scale-[1.03]",
                             boxClassName
                         )}
                     >
