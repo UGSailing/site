@@ -8,6 +8,7 @@
     "scripts": {
         "dev": "next dev",
         "start:dev": "bash scripts/dev.sh",
+        "db:pull-prod": "node scripts/pull-prod-data.mjs",
         "build": "next build",
         "start": "next start",
         "lint": "eslint .",
