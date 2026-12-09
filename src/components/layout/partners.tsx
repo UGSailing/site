@@ -1,6 +1,5 @@
 import prisma from "@/prisma";
-import Link from "next/link";
-import { LogoGrid, type PartnerWithLogo } from "./logoGrid";
+import { LogoGrid } from "./logoGrid";
 import { connection } from "next/server";
 import { H2 } from "..";
 import { PartnerType } from "@prisma/client";
@@ -26,43 +25,6 @@ function WaveEdge() {
     );
 }
 
-/** Large card for a NAME partner: logo, name, description and a link. */
-function NamePartnerCard({ partner }: { partner: PartnerWithLogo }) {
-    return (
-        <Link
-            href={partner.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group flex flex-col sm:flex-row items-stretch overflow-hidden rounded-2xl bg-white shadow-md transition-shadow hover:shadow-xl"
-        >
-            <div className="flex aspect-[2/1] sm:aspect-auto sm:w-2/5 shrink-0 items-center justify-center p-6">
-                {partner.logo ? (
-                    <img
-                        src={partner.logo.filepath}
-                        alt={`${partner.name} logo`}
-                        loading="lazy"
-                        decoding="async"
-                        className="max-h-32 w-full object-contain"
-                    />
-                ) : (
-                    <span className="text-xl font-semibold">{partner.name}</span>
-                )}
-            </div>
-            {/* Red accent between logo and text: on top when stacked (phone), on the left side by side */}
-            <div className="flex flex-1 flex-col gap-2 border-t-4 sm:border-t-0 sm:border-l-4 border-ugs p-6">
-                <span className="text-xs font-semibold uppercase tracking-widest text-ugs">Name partner</span>
-                <span className="text-xl font-semibold">{partner.name}</span>
-                {partner.description && (
-                    <p className="line-clamp-3 text-sm text-black/70">{partner.description}</p>
-                )}
-                <span className="mt-auto pt-2 text-sm font-semibold text-ugs">
-                    Visit website <span className="inline-block transition-transform group-hover:translate-x-1">→</span>
-                </span>
-            </div>
-        </Link>
-    );
-}
-
 export async function Partners() {
     // Render at incoming request
     await connection()
@@ -80,7 +42,9 @@ export async function Partners() {
         },
     });
 
-    // Same daily rotation as the /partners page, so no partner is always first
+    // Same daily rotation as the /partners page, so no partner is always first.
+    // Partners without a logo stay in: LogoGrid shows their name in the tile
+    // until a logo is uploaded, so a new sponsor never silently disappears.
     const seed = dailySeed();
     const namePartners = seededShuffle(partners.filter((p) => p.partnerType === PartnerType.NAME), seed);
     const headPartners = seededShuffle(partners.filter((p) => p.partnerType === PartnerType.HEAD), seed + 1);
@@ -96,17 +60,12 @@ export async function Partners() {
         namePartners.length > 0 && (
             <div key="name">
                 <h3 className="sr-only">Name partners</h3>
-                {/* Flex instead of grid so an odd last card is centered, like the logo grids */}
-                <div className="flex flex-wrap justify-center gap-6">
-                    {namePartners.map((p) => (
-                        <div
-                            key={p.id}
-                            className={cn("w-full", namePartners.length > 1 && "lg:w-[calc(50%-0.75rem)]")}
-                        >
-                            <NamePartnerCard partner={p} />
-                        </div>
-                    ))}
-                </div>
+                <LogoGrid
+                    partners={namePartners}
+                    maxCols={{ base: 1, md: 2, lg: 2 }}
+                    boxClassName={cn("aspect-[2/1] p-8", TILE)}
+                    className="mx-auto w-full max-w-3xl [--gap:2rem]"
+                />
             </div>
         ),
         headPartners.length > 0 && (

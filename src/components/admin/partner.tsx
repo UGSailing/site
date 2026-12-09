@@ -26,6 +26,7 @@ export const partnerConfig: CrudConfig<PartnerAttributes> = {
             label: "Partner Type",
             type: "select",
             options: [
+                { value: PartnerEnum.NAME, label: "Name Partner" },
                 { value: PartnerEnum.HEAD, label: "Head Partner" },
                 { value: PartnerEnum.STRATEGIC, label: "Strategic Partner" },
                 { value: PartnerEnum.COLLABORATIVE, label: "Collaborative Partner" },

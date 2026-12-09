@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { Media, Partner } from "@prisma/client";
 import { cn } from "@/lib/utils";
@@ -60,13 +59,14 @@ export function LogoGrid({ partners, maxCols, boxClassName, className }: LogoGri
                     key={partner.id}
                     className="basis-[calc((100%-(var(--c)-1)*var(--gap))/var(--c))]"
                 >
-                    <Link
+                    <a
                         href={partner.url}
                         target="_blank"
                         rel="noopener noreferrer"
                         title={partner.name}
                         className={cn(
-                            "flex h-full w-full items-center justify-center transition-transform hover:scale-[1.03]",
+                            // min-h-0 + overflow-hidden: a tall logo can't stretch the tile past its aspect ratio
+                            "flex h-full min-h-0 w-full items-center justify-center overflow-hidden transition-transform hover:scale-[1.03]",
                             boxClassName
                         )}
                     >
@@ -82,7 +82,7 @@ export function LogoGrid({ partners, maxCols, boxClassName, className }: LogoGri
                         ) : (
                             <span className="text-center font-semibold">{partner.name}</span>
                         )}
-                    </Link>
+                    </a>
                 </li>
             ))}
         </ul>

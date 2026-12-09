@@ -80,11 +80,14 @@ async function fetchJson(url) {
 
 async function fetchAll(model) {
     const rows = [];
-    const limit = 100; // server-side max page size
-    for (let offset = 0; ; offset += limit) {
+    const limit = 100; // requested page size; the server may return fewer
+    let offset = 0;
+    for (;;) {
         const body = await fetchJson(`${SOURCE}/api/model/rest/${model}?page[offset]=${offset}&page[limit]=${limit}`);
         for (const item of body.data) rows.push({ id: item.id, ...item.attributes });
         if (!body.links?.next || body.data.length === 0) break;
+        // Advance by what was actually returned, so a server-side cap below `limit` doesn't skip rows
+        offset += body.data.length;
     }
     return rows;
 }
@@ -142,6 +145,12 @@ async function main() {
             for (const m of MODELS) {
                 for (const row of data[m.api]) {
                     const { id, ...rest } = row;
+                    if (m.api === 'media') {
+                        // filepath is unique: drop a local row that uses the same file under another
+                        // id (the file itself is overwritten by production's copy anyway). Rows that
+                        // pointed at it get their link cleared (ON DELETE SET NULL).
+                        await tx.media.deleteMany({ where: { filepath: row.filepath, NOT: { id } } });
+                    }
                     await tx[m.delegate].upsert({ where: { id }, create: row, update: rest });
                 }
             }
