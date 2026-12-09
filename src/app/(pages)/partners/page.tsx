@@ -109,7 +109,7 @@ const Partners = async () => {
     return (
         <>
             {/* Hero Section */}
-            <div className="relative w-full bg-ugs py-10 text-white">
+            <div className="relative w-full bg-red-700 py-10 text-white">
                 <div className="max-w-6xl mx-auto px-6">
                     <h1 className="text-4xl md:text-5xl font-bold mb-2">Our Partners</h1>
                     <p className="text-lg md:text-xl font-light opacity-90">Join forces with UGent Sailing</p>
