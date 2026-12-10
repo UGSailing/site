@@ -12,6 +12,7 @@ export const positionConfig: CrudConfig<PositionAttributes> = {
     singular: "Position",
     displayField: "name",
     schema: PositionCreateSchema,
+    readonlyFields: ["createdAt", "updatedAt"],
     fields: {
         name: { label: "Name", placeholder: "Position Name", type: "text" },
         description: { label: "Description", placeholder: "Position Description", type: "text" },
