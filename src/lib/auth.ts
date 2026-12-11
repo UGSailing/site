@@ -82,6 +82,6 @@ export async function getPrisma() {
         }
     );
 
-    const enhancedPrisma = enhance(prisma, { user } as any);
+    const enhancedPrisma = enhance(prisma, { user: user ?? undefined });
     return enhancedPrisma
 }

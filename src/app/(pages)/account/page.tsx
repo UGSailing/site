@@ -1,4 +1,3 @@
-import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { H1, H2 } from "@/components";
 import { getUserWithRoles } from "@/lib/auth-helpers";
