@@ -108,7 +108,14 @@ export function FormField({
             return <DateTimePicker
                 {...field}
                 {...fieldInfo.fieldProps}
-                value={field.value as Date ?? defaultValue}
+                value={(() => {
+                    if (field.value instanceof Date) return field.value
+                    if (typeof field.value === "string") {
+                        const parsed = new Date(field.value)
+                        if (!isNaN(parsed.getTime())) return parsed
+                    }
+                    return new Date()
+                })()}
                 onChange={handleChange}
             />
         case "textarea":
