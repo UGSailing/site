@@ -12,6 +12,7 @@ export const memberConfig: CrudConfig<MemberAttributes> = {
     singular: "Member",
     displayField: "name",
     schema: BoardMemberCreateSchema,
+    readonlyFields: ["createdAt", "updatedAt"],
     fields: {
         name: { label: "Name", placeholder: "Member Name", type: "text" },
     },
