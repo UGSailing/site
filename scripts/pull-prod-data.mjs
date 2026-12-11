@@ -102,16 +102,28 @@ async function downloadMedia(rows) {
             const rel = m.filepath.replace(/^\/+/, '');
             const dest = path.join(PUBLIC_DIR, rel);
             if (!dest.startsWith(PUBLIC_DIR + path.sep)) { failed.push(`${m.filepath} (unsafe path)`); continue; }
+            let fh;
             try {
-                const stat = await fs.stat(dest).catch(() => null);
-                if (stat && stat.size === m.size) { skipped++; continue; }
+                // Open once and do the size check + write through the same handle, so the file
+                // can't be swapped (e.g. for a symlink) between checking and writing.
+                await fs.mkdir(path.dirname(dest), { recursive: true });
+                const { O_RDWR, O_CREAT, O_NOFOLLOW } = fs.constants;
+                fh = await fs.open(dest, O_RDWR | O_CREAT | O_NOFOLLOW, 0o644);
+                const { size } = await fh.stat();
+                if (size === m.size) { skipped++; continue; }
                 const res = await fetch(`${SOURCE}/${rel.split('/').map(encodeURIComponent).join('/')}`);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                await fs.mkdir(path.dirname(dest), { recursive: true });
-                await fs.writeFile(dest, Buffer.from(await res.arrayBuffer()));
+                const buf = Buffer.from(await res.arrayBuffer());
+                if (typeof m.size === 'number' && buf.length !== m.size) {
+                    throw new Error(`size mismatch: got ${buf.length} bytes, expected ${m.size}`);
+                }
+                await fh.truncate(0);
+                await fh.write(buf, 0, buf.length, 0);
                 downloaded++;
             } catch (e) {
                 failed.push(`${m.filepath} (${e.message})`);
+            } finally {
+                await fh?.close();
             }
         }
     };
