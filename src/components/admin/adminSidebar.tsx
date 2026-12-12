@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sidebar";
 import { type Session } from "next-auth";
 import { ROLES } from "@/lib/auth-types";
-import { Calendar, Home, Newspaper, Users, LayoutGrid, Award, Briefcase, Star } from "lucide-react";
+import { Calendar, Home, Newspaper, Users, LayoutGrid, Award, Briefcase, Star, ClipboardList } from "lucide-react";
 import { H4 } from "..";
 
 interface AdminPagesListItem {
@@ -65,6 +65,13 @@ const groups: AdminPagesListGroup[] = [
     {
         label: "Board",
         items: [
+            {
+                title: "Manage boards",
+                href: "/admin/board",
+                icon: ClipboardList,
+                regex: /^\/admin\/board\/?$/,
+                roles: ROLES.TEAM,
+            },
             {
                 title: "Boards",
                 href: "/admin/model/board",
