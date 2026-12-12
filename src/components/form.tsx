@@ -18,9 +18,10 @@ import { Input } from "./ui/input"
 import { ImageUpload } from "./ui/image-upload"
 import { DateTimePicker } from './ui/datetime-picker';
 import { Button } from './ui/button';
+import { Combobox, type ComboboxOption } from './ui/combobox';
 import Markdown from './markdown';
 
-type FieldType = "text" | "textarea" | "number" | "datetime" | "checkbox" | "image" | "select";
+type FieldType = "text" | "textarea" | "number" | "datetime" | "checkbox" | "image" | "select" | "combobox";
 
 export interface FieldInfo {
     type: FieldType;
@@ -29,8 +30,10 @@ export interface FieldInfo {
     placeholder?: string;
     onChange?: (value: unknown) => void;
     fieldProps?: Partial<ControllerRenderProps>;
-    options?: { label: string; value: string | number }[]; // For select fields
+    options?: { label: string; value: string | number }[]; // For select/combobox fields
     preview?: string | null; // For image preview
+    /** Combobox only: called when the user requests creating a new entry; return the new option or void to cancel. */
+    onCreate?: (label: string) => Promise<ComboboxOption | void> | ComboboxOption | void;
 }
 
 export function FormField({
@@ -161,6 +164,22 @@ export function FormField({
                     </option>
                 ))}
             </select>
+        case "combobox":
+            return <Combobox
+                id={field.name}
+                aria-invalid={fieldState.invalid}
+                value={field.value as string | number | null | undefined}
+                onChange={(next) => {
+                    let coerced: unknown = next;
+                    if (typeof next === "string" && next !== "" && !isNaN(Number(next))) {
+                        coerced = Number(next);
+                    }
+                    handleChange(coerced);
+                }}
+                options={fieldInfo?.options ?? []}
+                onCreate={fieldInfo.onCreate}
+                placeholder={fieldInfo?.placeholder}
+            />
         case "image":
             return <ImageUpload
                 preview={imagePreview || fieldInfo.preview || (field.value && (typeof field.value.attributes?.filepath === 'string' ? field.value.attributes.filepath : null)) || null}
