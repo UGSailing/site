@@ -12,6 +12,7 @@ public/media
 src/prisma/*
 !src/prisma/index.ts
 !src/prisma/apiclient.ts
+!src/prisma/publicPrisma.ts
 models/prisma/*
 !models/prisma/migrations
 migration_lock.toml

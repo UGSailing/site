@@ -2,7 +2,7 @@ import type { ApiTypes } from "@/prisma/apiclient";
 import { client } from "@/prisma/apiclient";
 import { BoardMemberPositionCreateSchema } from "@zenstackhq/runtime/zod/models";
 
-import { createEndpoints, type CrudConfig } from "./crud-types";
+import { createEndpoints, notDeleted, type CrudConfig } from "./crud-types";
 
 export type MemberPositionAttributes = ApiTypes["BoardMemberPosition"]["attributes"];
 
@@ -29,7 +29,14 @@ export const memberPositionConfig: CrudConfig<MemberPositionAttributes> = {
         const boardById = new Map((boardsRes.data?.data ?? []).map((b) => [b.id, b.attributes]));
         const memberById = new Map((membersRes.data?.data ?? []).map((m) => [m.id, m.attributes]));
         return {
-            boardMemberYearId: (yearsRes.data?.data ?? []).map((y) => {
+            // a year is linkable only if it and its board and member are all live
+            boardMemberYearId: (yearsRes.data?.data ?? []).filter((y) => {
+                const board = boardById.get(y.attributes.boardId as number);
+                const member = memberById.get(y.attributes.boardMemberId as number);
+                return notDeleted(y)
+                    && (!board || notDeleted({ attributes: board }))
+                    && (!member || notDeleted({ attributes: member }));
+            }).map((y) => {
                 const board = boardById.get(y.attributes.boardId as number);
                 const member = memberById.get(y.attributes.boardMemberId as number);
                 const label =
@@ -38,7 +45,7 @@ export const memberPositionConfig: CrudConfig<MemberPositionAttributes> = {
                         : `Year #${y.id}`;
                 return { label, value: y.id };
             }),
-            positionId: (positionsRes.data?.data ?? []).map((p) => ({
+            positionId: (positionsRes.data?.data ?? []).filter(notDeleted).map((p) => ({
                 label: p.attributes.name,
                 value: p.id,
             })),

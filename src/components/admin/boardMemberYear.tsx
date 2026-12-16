@@ -3,7 +3,7 @@ import type { ApiTypes } from "@/prisma/apiclient";
 import { client } from "@/prisma/apiclient";
 import { BoardMemberYearCreateSchema } from "@zenstackhq/runtime/zod/models";
 
-import { createEndpoints, type CrudConfig } from "./crud-types";
+import { createEndpoints, notDeleted, type CrudConfig } from "./crud-types";
 
 export type MemberYearAttributes = ApiTypes["BoardMemberYear"]["attributes"];
 
@@ -29,11 +29,11 @@ export const memberYearConfig: CrudConfig<MemberYearAttributes> = {
             client.GET("/api/model/rest/board", {}),
         ]);
         return {
-            boardMemberId: (membersRes.data?.data ?? []).map((m) => ({
+            boardMemberId: (membersRes.data?.data ?? []).filter(notDeleted).map((m) => ({
                 label: m.attributes.name,
                 value: m.id,
             })),
-            boardId: (boardsRes.data?.data ?? []).map((b) => ({
+            boardId: (boardsRes.data?.data ?? []).filter(notDeleted).map((b) => ({
                 label: b.attributes.name,
                 value: b.id,
             })),

@@ -3,7 +3,7 @@ import { WaveLine } from "@/components/wave";
 import { Fragment } from "react";
 import { Metadata } from "next";
 import Link from "next/link";
-import prisma from "@/prisma";
+import prisma from "@/prisma/publicPrisma";
 import { PartnerType } from "@prisma/client";
 import { H2 } from "@/components";
 import { dailySeed, seededShuffle } from "@/lib/shuffle";

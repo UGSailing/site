@@ -1,4 +1,4 @@
-import prisma from "@/prisma";
+import prisma from "@/prisma/publicPrisma";
 import { NewsCarousel } from "./newsCarousel";
 
 export async function NewsSection() {

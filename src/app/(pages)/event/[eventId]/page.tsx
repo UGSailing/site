@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { H2 } from "@/components";
-import { getPrisma } from "@/lib/auth";
+import prisma from "@/prisma/publicPrisma";
 import { EventPage as EventPageComponent } from "@/components/eventPage";
 
 export const metadata: Metadata = {
@@ -9,7 +9,6 @@ export const metadata: Metadata = {
 }
 
 export default async function EventPage({ params }: { params: Promise<{ eventId: string }> }) {
-    const prisma = await getPrisma();
     const { eventId } = await params;
     const event = await prisma.event.findUnique({
         where: { id: Number(eventId) },

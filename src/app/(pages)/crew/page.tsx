@@ -8,14 +8,12 @@ export const metadata: Metadata = {
 import Board from '@/components/board';
 import { H2, H3, H4 } from '@/components';
 import Link from 'next/link';
-import prisma from '@/prisma'
-import { enhance } from '@zenstackhq/runtime';
+import prisma from '@/prisma/publicPrisma';
 
 
 
 export default async function CrewPage() {
-    const enhancedPrisma = enhance(prisma);
-    const board = await enhancedPrisma.board.findMany({
+    const board = await prisma.board.findMany({
         include: {
             members: {
                 include: {

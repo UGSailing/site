@@ -1,4 +1,4 @@
-import prisma from "@/prisma";
+import prisma from "@/prisma/publicPrisma";
 import { LogoGrid } from "./logoGrid";
 import { connection } from "next/server";
 import { H2 } from "..";
