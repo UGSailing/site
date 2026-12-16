@@ -8,6 +8,7 @@ import { requireRole } from "@/lib/auth-helpers";
 import { ALL_ROLES } from "@/lib/auth-types";
 
 import AdminSidebar from "@/components/admin/adminSidebar";
+import { RoleIdsProvider } from "@/components/admin/roles";
 import { Http403 } from "@/components/http";
 
 export default async function AdminLayout({ children }: PropsWithChildren) {
@@ -36,15 +37,17 @@ export default async function AdminLayout({ children }: PropsWithChildren) {
 
     return (
         <SessionProvider session={session}>
-            <SidebarProvider>
-                <AdminSidebar className="w-full md:w-[300px]" user={session.user} />
-                <main className="flex-1 m-4 overflow-auto md:w-full md:block hidden">
+            <RoleIdsProvider roleIds={session.user.roles?.map((r) => r.id) ?? []}>
+                <SidebarProvider>
+                    <AdminSidebar className="w-full md:w-[300px]" user={session.user} />
+                    <main className="flex-1 m-4 overflow-auto md:w-full md:block hidden">
+                        {children}
+                    </main>
+                </SidebarProvider>
+                <div className="md:hidden block">
                     {children}
-                </main>
-            </SidebarProvider>
-            <div className="md:hidden block">
-                {children}
-            </div>
+                </div>
+            </RoleIdsProvider>
         </SessionProvider>
     )
 }

@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
 
 import Form, { type FieldInfo, type SchemaInfo } from "@/components/form";
 import { Button, H2, H3 } from "@/components";
@@ -15,6 +14,7 @@ import {
 } from "@/components/ui/accordion";
 
 import { CrudConfig, Resource, CrudEndpoints, defaultAccess } from "./crud-types";
+import { useCan } from "./roles";
 
 /* ---------------- Shared helpers ---------------- */
 
@@ -22,13 +22,6 @@ function humanize(field: string) {
     return field.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
 }
 
-/** Client-side mirror of the server-side role check; UX only, not security. */
-function useCan(required: bigint[]): boolean {
-    const { data: session } = useSession();
-    const roleIds =
-        (session?.user as { roles?: { id: bigint }[] } | undefined)?.roles?.map((r) => r.id) ?? [];
-    return required.length === 0 || required.some((r) => roleIds.includes(r));
-}
 
 
 function isDeleted<A extends Record<string, unknown>>(item: Resource<A>): boolean {
