@@ -49,6 +49,11 @@ export interface CrudConfig<A extends Record<string, unknown>> {
     imageFields?: Record<string, string>;
 }
 
+/** For relation dropdowns: admins also receive soft-deleted rows, which must not be linkable. */
+export function notDeleted(resource: { attributes: object }): boolean {
+    return (resource.attributes as { deletedAt?: unknown }).deletedAt == null;
+}
+
 type EndpointResult<R> = Promise<{ response: Response; data?: R; error?: unknown }>;
 
 export interface CrudEndpoints<A extends Record<string, unknown>> {
@@ -56,8 +61,13 @@ export interface CrudEndpoints<A extends Record<string, unknown>> {
     get: (id: string, include?: string) => EndpointResult<{ data: Resource<A> }>;
     create: (attributes: Partial<A>) => EndpointResult<{ data: Resource<A> }>;
     update: (id: string, attributes: Partial<A>) => EndpointResult<{ data: Resource<A> }>;
-    delete: (id: string) => EndpointResult<{ headers: unknown, data: undefined }>;
+    /** soft delete; the response carries the `deletedAt` the server stored */
+    delete: (id: string) => EndpointResult<SoftDeleteResponse>;
+    /** undo a soft delete (and the children it cascaded to) */
+    restore: (id: string) => EndpointResult<SoftDeleteResponse>;
 }
+
+export type SoftDeleteResponse = { data: { id: string; attributes: { deletedAt: string | null } } };
 
 
 /* ---------------- Endpoint derivation ----------------
@@ -81,7 +91,7 @@ type LooseClient = {
   GET(path: string, init?: LooseInit): unknown;
   POST(path: string, init?: LooseInit): unknown;
   PATCH(path: string, init?: LooseInit): unknown;
-  DELETE(path: string, init?: LooseInit): EndpointResult<{ headers: unknown, data: undefined }>;
+  DELETE(path: string, init?: LooseInit): EndpointResult<SoftDeleteResponse>;
 };
 
 const restClient = client as unknown as LooseClient;
@@ -110,6 +120,12 @@ export function createEndpoints<A extends Record<string, unknown>>(
                 body: { data: { type: route, id: Number(id), attributes } },
             }) as unknown as EndpointResult<{ data: Resource<A> }>,
         delete: (id) => restClient.DELETE(item, { params: { path: { id } } }),
+        // Custom route next to the ZenStack REST API (not in the OpenAPI spec)
+        restore: async (id) => {
+            const response = await fetch(`${base}/${encodeURIComponent(id)}/restore`, { method: "POST" });
+            const body = await response.json().catch(() => undefined);
+            return response.ok ? { response, data: body } : { response, error: body };
+        },
         ...overrides,
     };
 }

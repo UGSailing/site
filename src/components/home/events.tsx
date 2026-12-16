@@ -1,5 +1,5 @@
 import { EventCarousel } from "./eventCarousel";
-import prisma from "@/prisma";
+import prisma from "@/prisma/publicPrisma";
 import { subDays } from 'date-fns';
 
 export async function EventsSection() {

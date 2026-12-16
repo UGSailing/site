@@ -121,7 +121,12 @@ abstract model TimestampBase {
     createdAt DateTime @default(now()) @map("created_at") @deny('update', true) @meta("zod", "omit()")
     updatedAt DateTime @updatedAt @map("updated_at") @deny('update', true)
 
+    // Soft delete
+    deletedAt DateTime? @map("deleted_at") @allow('update', auth().roles?[role.name == "Captain" || role.name == "Web"])
+
     @@allow('read', auth().roles?[role.name == "Web" || role.name == "Captain"])
+    @@deny('create', deletedAt != null)
+    @@deny('read', deletedAt != null && !(auth().roles?[role.name == "Captain" || role.name == "Web"]))
 }
 
 ////////////////////
@@ -150,7 +155,6 @@ model Media extends TimestampBase {
 
     @@allow('read', true)
     @@allow('create,update', auth().roles?[role.name == "Captain" || role.name == "Web" || role.name == "Team"])
-    @@allow('delete', auth().roles?[role.name == "Captain" || role.name == "Web"])
 }
 
 
@@ -176,7 +180,6 @@ model Event extends TimestampBase {
 
     @@allow('read', true)
     @@allow('create,update', auth().roles?[role.name == "Captain" || role.name == "Web" || role.name == "Team"])
-    @@allow('delete', auth().roles?[role.name == "Captain" || role.name == "Web"])
 }
 
 model Position extends TimestampBase {
@@ -192,7 +195,6 @@ model Position extends TimestampBase {
 
     @@allow('read', true)
     @@allow('create,update', auth().roles?[role.name == "Captain" || role.name == "Web" || role.name == "Team"])
-    @@allow('delete', auth().roles?[role.name == "Captain" || role.name == "Web"])
 }
 
 model BoardMember extends TimestampBase {
@@ -205,7 +207,6 @@ model BoardMember extends TimestampBase {
 
     @@allow('read', true)
     @@allow('create,update', auth().roles?[role.name == "Captain" || role.name == "Web" || role.name == "Team"])
-    @@allow('delete', auth().roles?[role.name == "Captain" || role.name == "Web"])
 }
 
 model Board extends TimestampBase {
@@ -218,7 +219,6 @@ model Board extends TimestampBase {
 
     @@allow('read', true)
     @@allow('create,update', auth().roles?[role.name == "Captain" || role.name == "Web" || role.name == "Team"])
-    @@allow('delete', auth().roles?[role.name == "Captain" || role.name == "Web"])
 }
 
 model BoardMemberYear extends TimestampBase {
@@ -238,7 +238,8 @@ model BoardMemberYear extends TimestampBase {
 
     @@allow('read', true)
     @@allow('create,update', auth().roles?[role.name == "Captain" || role.name == "Web" || role.name == "Team"])
-    @@allow('delete', auth().roles?[role.name == "Captain" || role.name == "Web"])
+    // Hide rows whose parent is soft-deleted (replaces the onDelete cascade)
+    @@deny('read', (board.deletedAt != null || boardmember.deletedAt != null) && !(auth().roles?[role.name == "Captain" || role.name == "Web"]))
 }
 
 model BoardMemberPosition extends TimestampBase {
@@ -254,7 +255,8 @@ model BoardMemberPosition extends TimestampBase {
 
     @@allow('read', true)
     @@allow('create,update', auth().roles?[role.name == "Captain" || role.name == "Web" || role.name == "Team"])
-    @@allow('delete', auth().roles?[role.name == "Captain" || role.name == "Web"])
+    // Hide rows whose parent is soft-deleted (replaces the onDelete cascade)
+    @@deny('read', (position.deletedAt != null || boardmember.deletedAt != null || boardmember.board.deletedAt != null || boardmember.boardmember.deletedAt != null) && !(auth().roles?[role.name == "Captain" || role.name == "Web"]))
 }
 
 enum PartnerType {
@@ -283,7 +285,6 @@ model Partner extends TimestampBase {
 
     @@allow('read', true)
     @@allow('create,update', auth().roles?[role.name == "Captain" || role.name == "Web" || role.name == "Team"])
-    @@allow('delete', auth().roles?[role.name == "Captain" || role.name == "Web"])
 }
 
 model Vacancy extends TimestampBase {
@@ -299,7 +300,8 @@ model Vacancy extends TimestampBase {
 
     @@allow('read', true)
     @@allow('create,update', auth().roles?[role.name == "Captain" || role.name == "Web" || role.name == "Team"])
-    @@allow('delete', auth().roles?[role.name == "Captain" || role.name == "Web"])
+    // Hide rows whose parent is soft-deleted (replaces the onDelete cascade)
+    @@deny('read', partner.deletedAt != null && !(auth().roles?[role.name == "Captain" || role.name == "Web"]))
 }
 
 model News extends TimestampBase {
@@ -311,5 +313,4 @@ model News extends TimestampBase {
 
     @@allow('read', true)
     @@allow('create,update', auth().roles?[role.name == "Captain" || role.name == "Web" || role.name == "Team"])
-    @@allow('delete', auth().roles?[role.name == "Captain" || role.name == "Web"])
 }

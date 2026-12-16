@@ -4,7 +4,7 @@ import { EventCard, FutureEventCard } from "@/components/eventCard";
 import { generations } from "@/data/generation";
 import { GenerationCard } from "@/components/genCard";
 import { H1 } from "@/components";
-import prisma from "@/prisma";
+import prisma from "@/prisma/publicPrisma";
 import Section from "@/components/layout/sections";
 
 export const metadata: Metadata = {

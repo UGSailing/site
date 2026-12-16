@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
 
 import Form, { type FieldInfo, type SchemaInfo } from "@/components/form";
 import { Button, H2, H3 } from "@/components";
@@ -15,6 +14,7 @@ import {
 } from "@/components/ui/accordion";
 
 import { CrudConfig, Resource, CrudEndpoints, defaultAccess } from "./crud-types";
+import { useCan } from "./roles";
 
 /* ---------------- Shared helpers ---------------- */
 
@@ -22,14 +22,61 @@ function humanize(field: string) {
     return field.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
 }
 
-/** Client-side mirror of the server-side role check; UX only, not security. */
-function useCan(required: bigint[]): boolean {
-    const { data: session } = useSession();
-    const roleIds =
-        (session?.user as { roles?: { id: bigint }[] } | undefined)?.roles?.map((r) => r.id) ?? [];
-    return required.length === 0 || required.some((r) => roleIds.includes(r));
+
+
+function isDeleted<A extends Record<string, unknown>>(item: Resource<A>): boolean {
+    return (item.attributes as Record<string, unknown>).deletedAt != null;
 }
 
+/** Turns a failed REST response into a message an admin can act on. */
+function describeError<A extends Record<string, unknown>>(
+    config: CrudConfig<A>,
+    action: string,
+    status: number,
+    error: unknown,
+): string {
+    const first = (error as { errors?: { prismaCode?: string; detail?: string }[] } | undefined)
+        ?.errors?.[0];
+    if (first?.prismaCode === "P2002") {
+        const fields = first.detail?.match(/fields: \(([^)]+)\)/)?.[1]?.replace(/`/g, "");
+        const what = fields ? ` (${fields})` : "";
+        return `Another ${(config.singular ?? config.title).toLowerCase()} already uses this value${what}. `
+            + `If it isn't in the list, it was deleted: an admin can tick "Show deleted" `
+            + `in the list and then restore it or change its value.`;
+    }
+    if (first?.detail && !first.prismaCode) return `${action} failed: ${first.detail}`;
+    return error ? JSON.stringify(error) : `${action} failed (status ${status}).`;
+}
+
+type ActionResult = { error: string } | { deletedAt: string | null };
+
+/** Soft delete / restore for one item, shared by the list and the edit view. */
+function useDeleteActions<A extends Record<string, unknown>>(
+    config: CrudConfig<A>,
+    endpoints: CrudEndpoints<A>,
+) {
+    const name = config.singular ?? config.title;
+
+    const confirmDelete = () =>
+        window.confirm(`Delete this ${name}? It will be hidden from the site, together with anything that belongs to it; an admin can restore it later.`);
+
+    const run = async (action: "Delete" | "Restore", id: string): Promise<ActionResult> => {
+        const call = action === "Delete" ? endpoints.delete : endpoints.restore;
+        try {
+            const { response, data, error } = await call(id);
+            if (response.ok && data) return { deletedAt: data.data.attributes.deletedAt };
+            return { error: describeError(config, action, response.status, error) };
+        } catch {
+            return { error: `${action} failed: could not reach the server.` };
+        }
+    };
+
+    return {
+        confirmDelete,
+        remove: (id: string) => run("Delete", id),
+        restore: (id: string) => run("Restore", id),
+    };
+}
 
 /** Merges loadOptions() output into the matching select fields. */
 function useFieldsWithOptions<A extends Record<string, unknown>>(
@@ -65,7 +112,7 @@ function DefaultListItem<A extends Record<string, unknown>>({
     item: Resource<A>;
     config: CrudConfig<A>;
 }) {
-    const skip = new Set<string>([config.displayField, ...(config.readonlyFields ?? [])]);
+    const skip = new Set<string>([config.displayField, "deletedAt", ...(config.readonlyFields ?? [])]);
     const extras = (Object.entries(item.attributes) as [string, unknown][])
         .filter(
             ([key, value]) =>
@@ -94,7 +141,12 @@ export function CrudList<A extends Record<string, unknown>>({
     const [items, setItems] = useState<Resource<A>[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    const [showDeleted, setShowDeleted] = useState(false);
+    const [busyId, setBusyId] = useState<string | null>(null);
+    const [itemErrors, setItemErrors] = useState<Record<string, string>>({});
     const canCreate = useCan(config.access?.create ?? defaultAccess.create);
+    const canDelete = useCan(config.access?.delete ?? defaultAccess.delete);
+    const { confirmDelete, remove, restore } = useDeleteActions(config, endpoints);
     const basePath = config.basePath ?? `/admin/model/${config.key}`;
 
     const fetchItems = useCallback(async () => {
@@ -122,11 +174,46 @@ export function CrudList<A extends Record<string, unknown>>({
         fetchItems();
     }, [fetchItems]);
 
+    /** Runs delete/restore for one row; the click must not also toggle the accordion. */
+    const runItemAction = async (e: React.MouseEvent, id: string, action: "delete" | "restore") => {
+        e.stopPropagation();
+        e.preventDefault();
+        if (action === "delete" && !confirmDelete()) return;
+        setBusyId(id);
+        const result = await (action === "delete" ? remove(id) : restore(id));
+        setBusyId(null);
+        setItemErrors((prev) => {
+            const next = { ...prev };
+            if ("error" in result) next[id] = result.error;
+            else delete next[id];
+            return next;
+        });
+        if ("error" in result) return;
+        setItems((prev) =>
+            prev?.map((i) =>
+                String(i.id) === id ? { ...i, attributes: { ...i.attributes, deletedAt: result.deletedAt } } : i,
+            ) ?? null,
+        );
+    };
+
+    // Only roles that can delete receive deleted rows from the API at all.
+    const visible = items?.filter((item) => showDeleted || !isDeleted(item)) ?? [];
+
     return (
         <div className="mx-4 mt-4">
             <H2 className="flex justify-between items-center">
                 {config.title}
-                <div>
+                <div className="flex items-center gap-2">
+                    {canDelete && (
+                        <label className="flex items-center gap-1 text-sm font-normal">
+                            <input
+                                type="checkbox"
+                                checked={showDeleted}
+                                onChange={(e) => setShowDeleted(e.target.checked)}
+                            />
+                            Show deleted
+                        </label>
+                    )}
                     {canCreate && (
                         <Link href={`${basePath}/create`}>
                             <Button>Create</Button>
@@ -140,34 +227,64 @@ export function CrudList<A extends Record<string, unknown>>({
                     <p>Loading...</p>
                 ) : error ? (
                     <p className="text-red-500">{error}</p>
-                ) : items && items.length > 0 ? (
+                ) : visible.length > 0 ? (
                     <Accordion type="single" collapsible className="w-full space-y-4">
-                        {items.map((item) => (
-                            <AccordionItem
-                                key={item.id}
-                                value={item.id.toString()}
-                                className="border border-1 border-b rounded-lg border-red w-full"
-                            >
-                                <AccordionTrigger
-                                    arrow_size="size-10"
-                                    className="border border-red px-6 text-red-500"
+                        {visible.map((item) => {
+                            const id = String(item.id);
+                            const deleted = isDeleted(item);
+                            return (
+                                <AccordionItem
+                                    key={item.id}
+                                    value={id}
+                                    className={`border border-1 border-b rounded-lg border-red w-full ${deleted ? "opacity-60" : ""}`}
                                 >
-                                    <div className="flex justify-between w-full">
-                                        <H3>{config.displayItem ? config.displayItem(item) : String(item.attributes[config.displayField] ?? item.id)}</H3>
-                                        <Link href={`${basePath}/${item.id}`}>
-                                            <Button>Manage</Button>
-                                        </Link>
-                                    </div>
-                                </AccordionTrigger>
-                                <AccordionContent className="border-red gap-4 p-4 text-balance">
-                                    {config.renderListItem ? (
-                                        config.renderListItem(item)
-                                    ) : (
-                                        <DefaultListItem item={item} config={config} />
+                                    <AccordionTrigger
+                                        arrow_size="size-10"
+                                        className="border border-red px-6 text-red-500"
+                                    >
+                                        <div className="flex justify-between items-center w-full gap-2">
+                                            <H3>
+                                                {config.displayItem ? config.displayItem(item) : String(item.attributes[config.displayField] ?? item.id)}
+                                                {deleted && <span className="ml-2 text-sm font-normal">(deleted)</span>}
+                                            </H3>
+                                            <div className="flex gap-2">
+                                                <Link href={`${basePath}/${id}`} onClick={(e) => e.stopPropagation()}>
+                                                    <Button>Manage</Button>
+                                                </Link>
+                                                {canDelete && (
+                                                    deleted ? (
+                                                        <Button
+                                                            active={false}
+                                                            disabled={busyId === id}
+                                                            onClick={(e) => runItemAction(e, id, "restore")}
+                                                        >
+                                                            {busyId === id ? "Restoring..." : "Restore"}
+                                                        </Button>
+                                                    ) : (
+                                                        <Button
+                                                            disabled={busyId === id}
+                                                            onClick={(e) => runItemAction(e, id, "delete")}
+                                                        >
+                                                            {busyId === id ? "Deleting..." : "Delete"}
+                                                        </Button>
+                                                    )
+                                                )}
+                                            </div>
+                                        </div>
+                                    </AccordionTrigger>
+                                    {itemErrors[id] && (
+                                        <p className="px-6 py-2 text-red-600 text-sm">{itemErrors[id]}</p>
                                     )}
-                                </AccordionContent>
-                            </AccordionItem>
-                        ))}
+                                    <AccordionContent className="border-red gap-4 p-4 text-balance">
+                                        {config.renderListItem ? (
+                                            config.renderListItem(item)
+                                        ) : (
+                                            <DefaultListItem item={item} config={config} />
+                                        )}
+                                    </AccordionContent>
+                                </AccordionItem>
+                            );
+                        })}
                     </Accordion>
                 ) : (
                     <p>No {config.title.toLowerCase()} found.</p>
@@ -194,6 +311,7 @@ export function CrudUpdate<A extends Record<string, unknown>>({
     const [deleting, setDeleting] = useState(false);
     const baseFields = useFieldsWithOptions(config);
     const canDelete = useCan(config.access?.delete ?? defaultAccess.delete);
+    const { confirmDelete, remove, restore } = useDeleteActions(config, endpoints);
     const { push } = useRouter();
     const basePath = config.basePath ?? `/admin/model/${config.key}`;
 
@@ -254,28 +372,41 @@ export function CrudUpdate<A extends Record<string, unknown>>({
         for (const readonlyField of config.readonlyFields ?? []) {
             delete attributes[readonlyField];
         }
+        // Only delete/restore may touch deletedAt (and only admins are allowed to)
+        delete (attributes as Record<string, unknown>).deletedAt;
         const { response, error } = await endpoints.update(id, attributes);
         if (response.ok) {
             push(`${basePath}/${id}`);
         } else {
-            setErrors(error ? JSON.stringify(error) : `Update failed (status ${response.status}).`);
+            setErrors(describeError(config, "Update", response.status, error));
         }
     };
 
-    const onDelete = async () => {
-        if (!window.confirm(`Delete this ${config.singular ?? config.title}? This cannot be undone.`)) return;
+    const deleted = isDeleted(item);
+
+    const onDeleteOrRestore = async () => {
+        if (!deleted && !confirmDelete()) return;
         setDeleting(true);
         setDeleteError(null);
-        const { response, error } = await endpoints.delete(id);
-        if (response.ok) {
-            push(basePath);
+        const result = deleted ? await restore(id) : await remove(id);
+        setDeleting(false);
+        if ("error" in result) {
+            setDeleteError(result.error);
+        } else if (deleted) {
+            setItem({ ...item, attributes: { ...item.attributes, deletedAt: result.deletedAt } });
         } else {
-            setDeleteError(error ? JSON.stringify(error) : `Delete failed (status ${response.status}).`);
+            push(basePath);
         }
     };
 
     return (
         <div>
+            {deleted && (
+                <p className="mx-4 mt-4 text-red-600">
+                    This {(config.singular ?? config.title).toLowerCase()} is deleted and hidden from the site.
+                    Restore it below, or edit it (for example to free up a value that must be unique).
+                </p>
+            )}
             <Form
                 schemaInfo={{
                     schema: config.schema,
@@ -291,8 +422,10 @@ export function CrudUpdate<A extends Record<string, unknown>>({
             />
             {canDelete && (
                 <div className="mx-4 flex flex-col items-end gap-2">
-                    <Button disabled={deleting} onClick={onDelete}>
-                        {deleting ? "Deleting..." : `Delete ${config.singular ?? config.title}`}
+                    <Button active={!deleted} disabled={deleting} onClick={onDeleteOrRestore}>
+                        {deleted
+                            ? deleting ? "Restoring..." : `Restore ${config.singular ?? config.title}`
+                            : deleting ? "Deleting..." : `Delete ${config.singular ?? config.title}`}
                     </Button>
                     {deleteError && <p className="text-red-600 text-sm">{deleteError}</p>}
                 </div>
@@ -317,12 +450,13 @@ export function CrudCreate<A extends Record<string, unknown>>({
     const onSubmit: SchemaInfo["onSubmit"] = async (data, setErrors) => {
         const attributes = config.transform
             ? config.transform(data as Partial<A>)
-            : (data as Partial<A>);
+            : { ...(data as Partial<A>) };
+        delete (attributes as Record<string, unknown>).deletedAt;
         const { response, data: created, error } = await endpoints.create(attributes);
         if (response.ok && created) {
             push(`${basePath}/${created.data.id}`);
         } else {
-            setErrors(error ? JSON.stringify(error) : `Create failed (status ${response.status}).`);
+            setErrors(describeError(config, "Create", response.status, error));
         }
     };
 
