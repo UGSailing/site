@@ -18,7 +18,7 @@ export const generations: Generation[] = [
         year: "2025-2026",
         // dateLaunch: "07/2026",
         name: "Gen 1",
-        image: "/images/coming_soon.png",
-        // link: "/generation/neptune",
+        image: "/images/EMMA_small_res.jpg",
+        link: "/datasheets/EMMA Hull Design.pdf",
     }
 ];

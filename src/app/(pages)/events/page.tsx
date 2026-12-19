@@ -8,8 +8,8 @@ import prisma from "@/prisma/publicPrisma";
 import Section from "@/components/layout/sections";
 
 export const metadata: Metadata = {
-    title: "Timeline",
-    description: "Timeline of UGent Sailing",
+    title: "Events",
+    description: "Events of UGent Sailing",
 }
 
 type Event = {
@@ -49,7 +49,7 @@ function getNextEventIndex(events: Event[]) {
     else return Math.max(deltas.length - 1, 0); // default to last if no upcoming event
 }
 
-const Timeline = async () => {
+const Events = async () => {
     const events = await prisma.event.findMany({
         orderBy: {
             startDate: 'asc',
@@ -65,7 +65,7 @@ const Timeline = async () => {
             <main className="w-full flex flex-col gap-[32px] row-start-1 items-center sm:items-start">
                 <Section>
                     <H1 className="text-center w-full">Events</H1>
-                    <Carousel startIndex={getNextEventIndex(events)} buttonSettings={{ size: "xl" }} key="timeline-carousel">
+                    <Carousel startIndex={getNextEventIndex(events)} buttonSettings={{ size: "xl" }} key="events-carousel">
                         {
                             events.map((event) => (
                                 <CarouselItem className="md:basis-1/3" key={event.id}>
@@ -89,4 +89,4 @@ const Timeline = async () => {
     )
 };
 
-export default Timeline;
+export default Events;
