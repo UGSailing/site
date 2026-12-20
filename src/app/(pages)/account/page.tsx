@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { H1, H2 } from "@/components";
 import { getUserWithRoles } from "@/lib/auth-helpers";
 import { SignOut } from "@/components/auth-components";
+import { DevRolePicker } from "@/components/dev-role-picker";
 
 export default async function AccountPage() {
     const user = await getUserWithRoles();
@@ -13,6 +14,8 @@ export default async function AccountPage() {
             <H2>{user.name}</H2>
             <p>{user.email}</p>
             <p>Roles: {user.roles?.map((r) => r.role.name).join(", ") || "none"}</p>
+
+            <DevRolePicker currentRoleIds={user.roles.map((r) => r.roleId)} />
 
             <SignOut />
         </div>

@@ -4,6 +4,10 @@ This project is hosted on [ugentsailing.be](https://ugentsailing.be)
 
 Follow these instructions for setting up a development environment.
 
+> You don't need Discord credentials to work on the site.
+> `pnpm run dev` turns on a dev login, which logs you in as a test user, and you can pick that user's roles on `/account`.
+> See [Dev login](#dev-login).
+
 ## Tools
 
 1. Install [asdf](https://asdf-vm.com/).
@@ -63,9 +67,32 @@ GRANT ALL PRIVILEGES ON DATABASE ugs_site TO ugs_site;
 
 Now you can configure the `DATABASE_URL` and the `SHADOW_DATABASE_URL`.
 
-## Setting up discord and github
+## Dev login
 
-Currently we have github and discord authentication providers configured.
+The site normally logs in through Discord, and your roles come from your roles on the UGent Sailing Discord server.
+Since this repo is public, we can't share the Discord app's credentials, so development uses a dev login instead.
+
+`pnpm run dev` starts the server with `DEV_LOGIN=true`. With dev login on:
+
+- Opening a page that needs a login (such as `/admin`) logs you in straight away as **Dev User** and sends you back to that page.
+- `/login` shows an extra **Dev login (no Discord)** button.
+- `/account` shows a **Dev roles** box. Tick the roles you want to test with and press **Save roles**. The change applies from the next page load, so you can quickly check what each role can and can't do.
+
+The dev user starts without any roles, so give it `Web`, `Captain` or `Team` on `/account` to use the admin pages.
+
+Dev login only works when `NODE_ENV` isn't `production` **and** `DEV_LOGIN=true`.
+Production builds (`next build`/`next start`, and the production Docker image) always have it off, even if `DEV_LOGIN` is set by mistake.
+Keep `DEV_LOGIN=false` in the production env file anyway.
+
+You still need an `AUTH_SECRET` (see [Environment variables](#environment-variables)); Auth.js won't start without one.
+
+The code lives in `src/lib/dev-login.ts`, `src/lib/dev-login-actions.ts` and `src/components/dev-role-picker.tsx`.
+
+## Setting up discord
+
+This step is optional for development: you only need it if you want to test the real Discord login.
+
+Discord is the only authentication provider.
 Go to [the discord developers portal](https://discord.com/developers/) and create a new app.
 Fill in the name and press create.
 Now choose oauth2 and copy the client ID, this is the `AUTH_DISCORD_ID`.
@@ -74,12 +101,6 @@ Reset the client secret and copy it to `AUTH_DISCORD_SECRET`.
 Add the following url to the redirects: `http://localhost:3000/api/auth/callback/discord`.
 
 Now the discord login should work.
-
-A very simular process is done for github. Let's surf to [the github developers settings](https://github.com/settings/developers).
-Create a new oauth app.
-Choose a name, use `http://localhost:3000` as Homepage URL, and set `http://localhost:3000/api/auth/callback/discord` as Authorization callback URL.
-
-Copy the client ID to `AUTH_GITHUB_ID` and create a new secret and copy it as `AUTH_GITHUB_SECRET`.
 
 ## Finishing up
 
@@ -129,17 +150,19 @@ In order to allow users to update/create entries, add the following code:
 @@allow("read", true)
 ```
 
-The most important roles are found here:
+The role IDs are the IDs of the matching roles on the Discord server; a user's roles are synced from Discord every time they log in.
+These are the roles the site knows about:
 
-|         id          |          name           | Role on site                   |
-|---------------------| :---------------------: | -----------------------------: |
-| 1424125799056806051 | Captain                 | Admin, can edit everything     |
-| 1362493283464380487 | Member                  | User                           |
-| 1422578278811828264 | MATES                   | Team member, can create events |
-| 1422579667914854440 | CREW                    | Team member, can create events |
-| 1432120129415549162 | Sponsors                | Partner, has own admin page    |
+|         id          |  name   | Role on site                                                                  |
+|---------------------|:-------:|-------------------------------------------------------------------------------|
+| 1424126937290248302 | Web     | Admin: same as Captain, and can also read sessions (for the web team)         |
+| 1424125799056806051 | Captain | Admin: can edit and delete everything, and manage users and their roles       |
+| 1422579667914854440 | Team    | Team member: can create and edit events, news, board, partners and media      |
+| 1442468154034094221 | Partner | Partner: can open the admin area, but has no pages of its own yet             |
+| 1442980971505914056 | Penning | Not used by the site yet                                                      |
 
-The full list of currently available roles can be found at `models/prisma/migrations/20251027002933_roles/migration.sql`.
+The roles are inserted by `models/prisma/migrations/20260928155304_rename_roles/migration.sql`.
+In the frontend, the role groups used by admin pages (`ADMIN`, `TEAM`, `PARTNER`) are defined in `src/lib/auth-types.ts`.
 
 The full Zenstack Documentation can be found [here](https://zenstack.dev/docs/the-complete-guide).
 
