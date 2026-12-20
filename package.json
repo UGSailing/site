@@ -6,7 +6,7 @@
         "schema": "./models/schema.zmodel"
     },
     "scripts": {
-        "dev": "next dev",
+        "dev": "DEV_LOGIN=true next dev",
         "start:dev": "bash scripts/dev.sh",
         "db:pull-prod": "node scripts/pull-prod-data.mjs",
         "build": "next build",
