@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import board from "@/../public/images/board2425.jpg";
+import teamPhoto from "@/../public/images/Monaco_Team_Foto_edited.jpg";
 
 export const metadata: Metadata = {
     title: "Join",
@@ -14,7 +14,7 @@ const Join = () => {
             {/* Hero Section */}
             <div className="relative w-full h-96">
                 <Image 
-                    src={board} 
+                    src={teamPhoto} 
                     alt="Join Us" 
                     className="w-full h-full object-cover" 
                 />

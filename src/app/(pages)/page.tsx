@@ -2,14 +2,14 @@ import { H2 } from "@/components";
 import { EventsSection } from "@/components/home/events";
 import { NewsSection } from "@/components/home/news";
 import Image from "next/image";
-import Gen0 from "@/../public/images/prototype_flat.png";
+import Emma from "@/../public/images/EMMA_Flat.png";
 import Section from "@/components/layout/sections";
 
 export default function Home() {
     return (
         <div>
             <Image 
-                src={Gen0}
+                src={Emma}
                 alt="UGent Sailing Team 2023-2024"
                 className="w-full h-auto object-cover"
             />
